@@ -9,23 +9,20 @@ public enum VerityChannel
     NanoChat,
 }
 
-public enum VerityAction
-{
-    None,
-    Follow,
-    Stay,
-}
+public readonly record struct VerityDeed(string Action, int? Object);
 
 /// <summary>
 /// What the LLM decided this turn
 /// </summary>
-public sealed record VerityReply(string? Say, VerityChannel Channel, string? Target, VerityAction Action, string? Reason)
+public sealed record VerityReply(string? Say, VerityChannel Channel, string? Target, List<VerityDeed> Deeds, int Mood, string? Reason)
 {
     public const int MaxSayLength = 300;
 
+    public const int MaxDeeds = 3;
+
     public static bool TryParse(string text, out VerityReply reply, out string? error)
     {
-        reply = new VerityReply(null, VerityChannel.Local, null, VerityAction.None, null);
+        reply = new VerityReply(null, VerityChannel.Local, null, new List<VerityDeed>(), 0, null);
         error = null;
 
         // some models wrap the json in a markdown fence even in json mode
@@ -63,16 +60,44 @@ public sealed record VerityReply(string? Say, VerityChannel Channel, string? Tar
             var other => Unknown(VerityChannel.Local, $"unknown channel '{other}'", ref error),
         };
 
-        var action = String(root, "action")?.ToLowerInvariant() switch
+        var deeds = new List<VerityDeed>();
+        if (root.TryGetProperty("actions", out var list) && list.ValueKind == JsonValueKind.Array)
         {
-            null or "" or "none" => VerityAction.None,
-            "follow" => VerityAction.Follow,
-            "stay" => VerityAction.Stay,
-            var other => Unknown(VerityAction.None, $"unknown action '{other}'", ref error),
-        };
+            foreach (var item in list.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.Object)
+                    AddDeed(deeds, item);
+            }
+        }
+        else
+        {
+            // the old single-action shape, some models still answer it
+            AddDeed(deeds, root);
+        }
 
-        reply = new VerityReply(say, channel, String(root, "target"), action, String(root, "reason"));
+        if (deeds.Count > MaxDeeds)
+        {
+            Unknown(0, $"{deeds.Count} actions, only the first {MaxDeeds} are used", ref error);
+            deeds.RemoveRange(MaxDeeds, deeds.Count - MaxDeeds);
+        }
+
+        var moodText = String(root, "mood");
+        var mood = 0;
+        if (moodText != null && !int.TryParse(moodText, out mood))
+            Unknown(0, $"bad mood '{moodText}'", ref error);
+
+        reply = new VerityReply(say, channel, String(root, "target"), deeds, mood, String(root, "reason"));
         return true;
+    }
+
+    private static void AddDeed(List<VerityDeed> deeds, JsonElement element)
+    {
+        var action = String(element, "action")?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(action) || action == "none")
+            return;
+
+        int? thing = int.TryParse(String(element, "object"), out var parsed) ? parsed : null;
+        deeds.Add(new VerityDeed(action, thing));
     }
 
     private static T Unknown<T>(T fallback, string message, ref string? error)

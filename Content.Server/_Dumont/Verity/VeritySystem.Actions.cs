@@ -16,54 +16,51 @@ public sealed partial class VeritySystem
 
     private static readonly ProtoId<RadioChannelPrototype> CommonChannel = "Common";
 
-    private void Execute(Entity<VerityComponent> ent, VerityReply reply)
+    private void Execute(Entity<VerityComponent> ent, VerityMindComponent mind, VerityReply reply)
     {
         if (reply.Reason != null)
             Log.Debug($"Verity {ToPrettyString(ent)}: {reply.Reason}");
 
-        switch (reply.Action)
+        foreach (var deed in reply.Deeds)
         {
-            case VerityAction.Follow:
-                ent.Comp.Staying = false;
-                SetFollow(ent);
-                break;
-            case VerityAction.Stay:
-                ent.Comp.Staying = true;
-                SetFollow(ent);
-                break;
+            if (UseAction(ent, mind, deed.Action, deed.Object) is not { } refused)
+                continue;
+
+            Log.Debug($"Verity {ToPrettyString(ent)} could not {deed.Action}: {refused}");
+            Remember(ent, mind, [Loc.GetString("verity-refused", ("action", deed.Action), ("why", refused))]);
         }
 
         if (reply.Say is { } say)
-            Say(ent, say, reply.Channel, reply.Target);
+            Say(ent, mind, say, reply.Channel, reply.Target);
     }
 
-    private void Say(Entity<VerityComponent> ent, string text, VerityChannel channel, string? target)
+    private void Say(Entity<VerityComponent> ent, VerityMindComponent mind, string text, VerityChannel channel, string? target)
     {
-        if (channel == VerityChannel.NanoChat && SendFromNanoChat(ent, text, target) is { } number)
+        if (channel == VerityChannel.NanoChat && SendFromNanoChat(ent, mind, text, target) is { } number)
         {
-            Remember(ent.Comp, [Loc.GetString("verity-said-nanozap", ("number", number.ToString("D4")), ("message", text))]);
+            Remember(ent, mind, [Loc.GetString("verity-said-nanozap", ("number", number.ToString("D4")), ("message", text))]);
             return;
         }
 
         if (channel == VerityChannel.Radio)
         {
             _radio.SendRadioMessage(ent, text, CommonChannel, ent);
-            Remember(ent.Comp, [Loc.GetString("verity-said-radio", ("message", text))]);
+            Remember(ent, mind, [Loc.GetString("verity-said-radio", ("message", text))]);
             return;
         }
 
         // local, and the fallback when nanozap has nobody to write to
         _chat.TrySendInGameICMessage(ent, text, InGameICChatType.Speak, ChatTransmitRange.Normal,
             checkRadioPrefix: false, ignoreActionBlocker: true);
-        Remember(ent.Comp, [Loc.GetString("verity-said-local", ("message", text))]);
+        Remember(ent, mind, [Loc.GetString("verity-said-local", ("message", text))]);
     }
 
-    private uint? SendFromNanoChat(Entity<VerityComponent> ent, string text, string? target)
+    private uint? SendFromNanoChat(Entity<VerityComponent> ent, VerityMindComponent mind, string text, string? target)
     {
         if (!TryComp<NanoChatCardComponent>(ent, out var card))
             return null;
 
-        uint? number = uint.TryParse(target?.TrimStart('#'), out var parsed) ? parsed : OwnerNumber(ent);
+        uint? number = uint.TryParse(target?.TrimStart('#'), out var parsed) ? parsed : OwnerNumber(mind);
         if (number is not { } to)
             return null;
 
@@ -71,9 +68,9 @@ public sealed partial class VeritySystem
         return to;
     }
 
-    private uint? OwnerNumber(Entity<VerityComponent> ent)
+    private uint? OwnerNumber(VerityMindComponent mind)
     {
-        if (ent.Comp.Friend is not { } owner || !_idCard.TryFindIdCard(owner, out var id))
+        if (mind.Friend is not { } owner || !_idCard.TryFindIdCard(owner, out var id))
             return null;
 
         return CompOrNull<NanoChatCardComponent>(id)?.Number;

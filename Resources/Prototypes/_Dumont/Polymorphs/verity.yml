@@ -1,0 +1,25 @@
+- type: polymorph
+  id: VerityMonster
+  configuration:
+    entity: MobVerityMonster
+    forced: true
+    transferName: true
+    transferDamage: false
+    revertOnCrit: true
+    revertOnDeath: true
+    attachToGridOrMap: true
+    showPopup: false
+    duration: 240
+
+- type: polymorph
+  id: VerityDemon
+  configuration:
+    entity: MobVerityDemon
+    forced: true
+    transferName: true
+    transferDamage: false
+    revertOnCrit: false
+    revertOnDeath: false
+    attachToGridOrMap: true
+    showPopup: false
+    ignoreAllowRepeatedMorphs: true

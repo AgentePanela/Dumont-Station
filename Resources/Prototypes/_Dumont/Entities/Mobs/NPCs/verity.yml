@@ -6,11 +6,33 @@
   suffix: AI
   components:
   - type: Verity
+    actions:
+    - { name: open_door, action: ActionVerityOpenDoor, phases: [ Assistant, Glitch ] }
+    - { name: bolt_door, action: ActionVerityBoltDoor, phases: [ Glitch ] }
+    - { name: flicker, action: ActionVerityFlicker, phases: [ Assistant, Glitch ] }
+    - { name: break_light, action: ActionVerityBreakLight, phases: [ Glitch ] }
+    - { name: toggle, action: ActionVerityToggle, phases: [ Assistant, Glitch ] }
+    - { name: vanish, action: ActionVerityVanish, phases: [ Assistant, Glitch ] }
   - type: Sprite
     drawdepth: SmallMobs
     sprite: _Dumont/Mobs/Verity/verity.rsi
     layers:
     - state: happy
+      map: [ "base" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.VerityVisuals.State:
+        base:
+          Happy: { state: happy }
+          Glitch: { state: glitch }
+          Stunned: { state: stunned }
+  - type: Grammar
+    attributes:
+      proper: true
+      gender: epicene
+  - type: TypingIndicator
+    proto: robot
   - type: Item
     size: Small
   - type: Fixtures
@@ -62,3 +84,156 @@
   - type: NanoChatCard
   - type: ActiveRadio
     receiveAllChannels: true
+
+- type: entity
+  parent: SimpleSpaceMobBase
+  id: MobVerityMonster
+  name: Verity
+  description: Long yellow limbs and the same smile, stretched too wide.
+  suffix: Monster
+  components:
+  - type: Verity
+    actions:
+    - { name: mimic, action: ActionVerityMimic, phases: [ Monster, Demon ] }
+    - { name: darken, action: ActionVeil, phases: [ Monster, Demon ] }
+  - type: ShadowlingVeil
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Dumont/Mobs/Verity/verity_monster.rsi
+    offset: 0,0.4
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: alive
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: alive
+      Critical:
+        Base: alive
+      Dead:
+        Base: dead
+  - type: MobState
+    allowedStates:
+    - Alive
+    - Critical
+    - Dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      300: Critical
+      400: Dead
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 1000
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4.5
+    baseSprintSpeed: 4.5
+  - type: CombatMode
+  - type: InputMover
+  - type: MobMover
+  - type: HTN
+    rootTask:
+      task: VerityMonsterCompound
+    blackboard:
+      NavClimb: !type:Bool
+        true
+      NavInteract: !type:Bool
+        true
+      NavPry: !type:Bool
+        true
+      NavSmash: !type:Bool
+        true
+  - type: NpcFactionMember
+    factions:
+    - SimpleHostile
+  - type: FactionException
+  - type: Prying
+    pryPowered: true
+    force: true
+    speedModifier: 1.5
+    useSound:
+      path: /Audio/Items/crowbar.ogg
+  - type: MeleeWeapon
+    altDisarm: false
+    angle: 0
+    animation: WeaponArcClaw
+    soundHit:
+      collection: AlienClaw
+    damage:
+      types:
+        Slash: 12
+        Piercing: 8
+        Structural: 40
+  - type: Insulated
+  - type: NoSlip
+  - type: Grammar
+    attributes:
+      proper: true
+      gender: epicene
+  - type: Speech
+    speechVerb: LargeMob
+  - type: TypingIndicator
+    proto: alien
+  - type: LanguageKnowledge
+    speaks:
+    - TauCetiBasic
+    understands:
+    - TauCetiBasic
+    - Canilunzt
+    - Bubblish
+    - Nekomimetic
+    - Draconic
+    - SolCommon
+    - RootSpeak
+    - Moffic
+    - ValyrianStandard
+    - Chittin
+    - SiikMaas
+    - RobotTalk
+    - Marish
+    - Elyran
+    - Freespeak
+    - Tradeband
+    - Schechi
+    - NewKinPidgin
+  - type: ActiveListener
+  - type: ActiveRadio
+    receiveAllChannels: true
+  - type: Tag
+    tags:
+    - CannotSuicide
+    - DoorBumpOpener
+    - FootstepSound
+
+- type: entity
+  parent: MobVerityMonster
+  id: MobVerityDemon
+  suffix: Demon
+  components:
+  - type: MobState
+    allowedStates:
+    - Alive
+    - Dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      2000: Dead
+  - type: MeleeWeapon
+    altDisarm: false
+    angle: 0
+    animation: WeaponArcClaw
+    soundHit:
+      collection: AlienClaw
+    damage:
+      types:
+        Slash: 20
+        Piercing: 15
+        Structural: 60

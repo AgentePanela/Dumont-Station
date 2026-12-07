@@ -1,0 +1,116 @@
+- type: entity
+  abstract: true
+  parent: BaseMentalAction
+  id: BaseActionVerityTarget
+  components:
+  - type: Action
+    raiseOnUser: true
+  - type: TargetAction
+    range: 7
+    checkCanAccess: false
+    interactOnMiss: false
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityOpenDoor
+  name: Open door
+  description: Opens a door. While glitching, any door that is not welded.
+  components:
+  - type: Action
+    useDelay: 2
+    icon: { sprite: Interface/Actions/actions_ai.rsi, state: emergency_on }
+  - type: EntityTargetAction
+    whitelist:
+      components:
+      - Door
+    event: !type:VerityOpenDoorActionEvent
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityBoltDoor
+  name: Bolt door
+  description: Bolts or unbolts a door, like the station AI does.
+  components:
+  - type: Action
+    useDelay: 5
+    icon: { sprite: Interface/Actions/actions_ai.rsi, state: bolt_door }
+  - type: EntityTargetAction
+    whitelist:
+      components:
+      - DoorBolt
+    event: !type:VerityBoltDoorActionEvent
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityFlicker
+  name: Flicker light
+  description: Makes a light flicker.
+  components:
+  - type: Action
+    useDelay: 3
+    icon: Interface/Actions/malfunction.png
+  - type: EntityTargetAction
+    whitelist:
+      components:
+      - PoweredLight
+    event: !type:VerityFlickerActionEvent
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityBreakLight
+  name: Break light
+  description: Bursts a light bulb.
+  components:
+  - type: Action
+    useDelay: 10
+    icon: Interface/Actions/overloadlight.png
+  - type: EntityTargetAction
+    whitelist:
+      components:
+      - PoweredLight
+    event: !type:VerityBreakLightActionEvent
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityToggle
+  name: Toggle device
+  description: Turns a machine, camera or APC breaker on or off.
+  components:
+  - type: Action
+    useDelay: 3
+    icon: { sprite: Interface/Actions/actions_ai.rsi, state: camera_light }
+  - type: EntityTargetAction
+    whitelist:
+      components:
+      - ApcPowerReceiver
+      - Apc
+    event: !type:VerityToggleActionEvent
+
+- type: entity
+  parent: BaseActionVerityTarget
+  id: ActionVerityMimic
+  name: Mimic
+  description: Speaks with the name of someone near.
+  components:
+  - type: Action
+    useDelay: 10
+    icon: { sprite: Interface/Actions/voice-mask.rsi, state: icon }
+  - type: EntityTargetAction
+    canTargetSelf: false
+    whitelist:
+      components:
+      - HumanoidAppearance
+    event: !type:VerityMimicActionEvent
+
+- type: entity
+  parent: BaseMentalAction
+  id: ActionVerityVanish
+  name: Vanish
+  description: Pops out of sight and shows up a few meters away.
+  components:
+  - type: Action
+    raiseOnUser: true
+    useDelay: 60
+    icon: { sprite: Interface/Actions/jump.rsi, state: icon }
+  - type: InstantAction
+    event: !type:VerityVanishActionEvent

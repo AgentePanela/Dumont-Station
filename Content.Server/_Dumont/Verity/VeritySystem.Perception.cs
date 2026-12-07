@@ -4,6 +4,7 @@ using Content.Shared._DV.NanoChat;
 using Content.Shared.Hands;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Speech;
+using Robust.Shared.Player;
 
 namespace Content.Server._Dumont.Verity;
 
@@ -16,16 +17,10 @@ public sealed partial class VeritySystem
 
     private void InitializePerception()
     {
-        SubscribeLocalEvent<VerityComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<VerityComponent, ListenEvent>(OnListen);
         SubscribeLocalEvent<VerityComponent, RadioReceiveEvent>(OnRadio);
         SubscribeLocalEvent<VerityComponent, GotEquippedHandEvent>(OnPickedUp);
         SubscribeLocalEvent<NanoChatMessageReceivedEvent>(OnNanoChat);
-    }
-
-    private void OnMapInit(Entity<VerityComponent> ent, ref MapInitEvent args)
-    {
-        SetFollow(ent);
     }
 
     private void OnListen(Entity<VerityComponent> ent, ref ListenEvent args)
@@ -33,7 +28,7 @@ public sealed partial class VeritySystem
         if (args.Source == ent.Owner)
             return;
 
-        Hear(ent, Loc.GetString("verity-heard-local",
+        Hear(ent.Owner, Loc.GetString("verity-heard-local",
             ("name", Identity.Name(args.Source, EntityManager)), ("message", args.Message)), true);
     }
 
@@ -42,24 +37,28 @@ public sealed partial class VeritySystem
         if (args.MessageSource == ent.Owner)
             return;
 
+        if (!TryGetVerityMind(ent, out var mind))
+            return;
+
         var message = args.OriginalChatMsg.Message;
-        var addressed = args.MessageSource == ent.Comp.Friend
+        var addressed = args.MessageSource == mind.Comp.Friend
                         || message.Contains("verity", StringComparison.OrdinalIgnoreCase);
 
-        Hear(ent, Loc.GetString("verity-heard-radio", ("channel", args.Channel.LocalizedName),
+        Hear(ent.Owner, Loc.GetString("verity-heard-radio", ("channel", args.Channel.LocalizedName),
             ("name", Identity.Name(args.MessageSource, EntityManager)), ("message", message)), addressed);
     }
 
     private void OnPickedUp(Entity<VerityComponent> ent, ref GotEquippedHandEvent args)
     {
-        // shortcut: until her box exists (stage 3), the first one to pick her up becomes the owner
-        if (ent.Comp.Friend is { } owner && Exists(owner) && !_mobState.IsDead(owner))
+        // shortcut: until the box exists (stage 3), the first one to pick Verity up becomes the owner
+        if (!TryGetVerityMind(ent, out var mind)
+            || mind.Comp.Friend is { } owner && Exists(owner) && !_mobState.IsDead(owner) && HasComp<ActorComponent>(owner))
             return;
 
-        ent.Comp.Friend = args.User;
+        mind.Comp.Friend = args.User;
         ent.Comp.Staying = false;
-        SetFollow(ent);
-        Hear(ent, Loc.GetString("verity-heard-new-owner", ("name", Identity.Name(args.User, EntityManager))), true);
+        SetFollow(ent, mind.Comp);
+        Hear(ent.Owner, Loc.GetString("verity-heard-new-owner", ("name", Identity.Name(args.User, EntityManager))), true);
     }
 
     private void OnNanoChat(ref NanoChatMessageReceivedEvent args)
@@ -67,7 +66,6 @@ public sealed partial class VeritySystem
         if (!TryComp<VerityComponent>(args.CardUid, out var verity) || !TryComp<NanoChatCardComponent>(args.CardUid, out var card))
             return;
 
-        var ent = new Entity<VerityComponent>(args.CardUid, verity);
         var read = verity.NanoChatRead;
         foreach (var (number, messages) in _nanoChatShared.GetMessages((args.CardUid, card)))
         {
@@ -78,7 +76,7 @@ public sealed partial class VeritySystem
 
                 var name = _nanoChatShared.GetRecipient((args.CardUid, card), number)?.Name
                            ?? Loc.GetString("verity-unknown-sender");
-                Hear(ent, Loc.GetString("verity-heard-nanozap",
+                Hear(args.CardUid, Loc.GetString("verity-heard-nanozap",
                     ("name", name), ("number", number.ToString("D4")), ("message", message.Content)), true);
                 verity.LastNanoChatSender = number;
                 if (message.Timestamp > read)
@@ -89,12 +87,15 @@ public sealed partial class VeritySystem
         verity.NanoChatRead = read;
     }
 
-    private void Hear(Entity<VerityComponent> ent, string line, bool addressed)
+    private void Hear(EntityUid body, string line, bool addressed)
     {
-        ent.Comp.Heard.Add(line);
-        if (ent.Comp.Heard.Count > _maxHeard)
-            ent.Comp.Heard.RemoveAt(0);
+        if (!TryGetVerityMind(body, out var mind))
+            return;
 
-        ent.Comp.Addressed |= addressed;
+        mind.Comp.Heard.Add(line);
+        if (mind.Comp.Heard.Count > _maxHeard)
+            mind.Comp.Heard.RemoveAt(0);
+
+        mind.Comp.Addressed |= addressed;
     }
 }
