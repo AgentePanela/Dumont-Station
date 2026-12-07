@@ -66,4 +66,59 @@ public sealed partial class DumontCVars
     /// </summary>
     public static readonly CVarDef<float> ElectionTestDuration =
         CVarDef.Create("election.test_duration", 60f, CVar.SERVERONLY);
+
+    #region Verity
+
+    /// <summary>
+    /// base url.
+    /// </summary>
+    public static readonly CVarDef<string> LlmPrimaryUrl =
+        CVarDef.Create("llm.primary.url", "https://api.groq.com/openai/v1", CVar.SERVERONLY);
+
+    public static readonly CVarDef<string> LlmPrimaryModel =
+        CVarDef.Create("llm.primary.model", "openai/gpt-oss-120b", CVar.SERVERONLY);
+
+    /// <summary>
+    /// effort
+    /// </summary>
+    public static readonly CVarDef<string> LlmPrimaryReasoning =
+        CVarDef.Create("llm.primary.reasoning", "low", CVar.SERVERONLY);
+
+    public static readonly CVarDef<string> LlmPrimaryKey =
+        CVarDef.Create("llm.primary.key", "", CVar.SERVERONLY | CVar.CONFIDENTIAL);
+
+    /// <summary>
+    /// tokens per minute this provider allows, 0 = limit
+    /// </summary>
+    public static readonly CVarDef<int> LlmPrimaryTpm =
+        CVarDef.Create("llm.primary.tpm", 12000, CVar.SERVERONLY);
+
+    /// <summary>
+    /// tried when the primary fails or is over its budget
+    /// </summary>
+    public static readonly CVarDef<string> LlmReserveUrl =
+        CVarDef.Create("llm.reserve.url", "", CVar.SERVERONLY);
+
+    public static readonly CVarDef<string> LlmReserveModel =
+        CVarDef.Create("llm.reserve.model", "", CVar.SERVERONLY);
+
+    public static readonly CVarDef<string> LlmReserveReasoning =
+        CVarDef.Create("llm.reserve.reasoning", "", CVar.SERVERONLY);
+
+    public static readonly CVarDef<string> LlmReserveKey =
+        CVarDef.Create("llm.reserve.key", "", CVar.SERVERONLY | CVar.CONFIDENTIAL);
+
+    public static readonly CVarDef<int> LlmReserveTpm =
+        CVarDef.Create("llm.reserve.tpm", 0, CVar.SERVERONLY);
+
+    /// <summary>
+    /// seconds between Verity thoughts when nobody is talking near
+    /// </summary>
+    public static readonly CVarDef<float> VerityThinkInterval =
+        CVarDef.Create("verity.think_interval", 12f, CVar.SERVERONLY);
+
+    public static readonly CVarDef<float> VerityMinGap =
+        CVarDef.Create("verity.min_gap", 3f, CVar.SERVERONLY);
+
+    #endregion
 }

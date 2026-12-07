@@ -31,6 +31,7 @@ using Robust.Shared.Timing;
 using Content.Shared.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.Utility; // Goob
+using Content.Server._Dumont.Verity;
 
 namespace Content.Server._DV.CartridgeLoader.Cartridges;
 
@@ -435,6 +436,40 @@ public sealed class NanoChatCartridgeSystem : EntitySystem
         }
     }
 
+    // Dumont Verity - start
+    /// <summary>
+    /// Sends a message from a card that has no PDA.
+    /// </summary>
+    public bool SendFromCard(Entity<NanoChatCardComponent> sender, uint recipientNumber, string content)
+    {
+        if (sender.Comp.Number is not { } number || string.IsNullOrWhiteSpace(content))
+            return false;
+
+        content = FormattedMessage.EscapeText(content.Trim());
+        if (content.Length > NanoChatMessage.MaxContentLength)
+            content = content[..NanoChatMessage.MaxContentLength];
+
+        EnsureRecipientExists(sender, recipientNumber);
+        var message = new NanoChatMessage(_timing.CurTime, content, number);
+
+        var recipients = new List<Entity<NanoChatCardComponent>>();
+        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        while (query.MoveNext(out var uid, out var card))
+        {
+            if (card.Number == recipientNumber && uid != sender.Owner)
+                recipients.Add((uid, card));
+        }
+
+        _nanoChat.AddMessage((sender, sender.Comp), recipientNumber, message with { DeliveryFailed = recipients.Count == 0 });
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"{ToPrettyString(sender):user} sent NanoChat message to #{recipientNumber:D4}: {content}");
+
+        foreach (var recipient in recipients)
+            DeliverMessageToRecipient(sender, recipient, message, recipientNumber);
+
+        return recipients.Count > 0;
+    }
+    // Dumont - end
+
     /// <summary>
     ///     Ensures a recipient exists in the sender's contacts.
     /// </summary>
@@ -482,6 +517,15 @@ public sealed class NanoChatCartridgeSystem : EntitySystem
         var deliverableRecipients = new List<Entity<NanoChatCardComponent>>();
         foreach (var recipient in foundRecipients)
         {
+            // Dumont Verity - start
+            // she has no PDA, she lives in the network
+            if (HasComp<VerityComponent>(recipient.Owner))
+            {
+                deliverableRecipients.Add(recipient);
+                continue;
+            }
+            // Dumont - end
+
             // Find any cartridges that have this card
             var cartridgeQuery = EntityQueryEnumerator<NanoChatCartridgeComponent, ActiveRadioComponent>();
             while (cartridgeQuery.MoveNext(out var receiverUid, out var receiverCart, out _))
@@ -725,6 +769,8 @@ public sealed class NanoChatCartridgeSystem : EntitySystem
                 jobTitle = idCard.LocalizedJobTitle;
                 name = idCard.FullName ?? name;
             }
+            else if (HasComp<VerityComponent>(uid)) // Dumont - Verity
+                name = Name(uid);
 
             return new NanoChatRecipient(number, name, jobTitle);
         }

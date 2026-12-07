@@ -1,0 +1,64 @@
+- type: entity
+  parent: [ BaseMob, MobPolymorphable ]
+  id: MobVerity
+  name: Verity
+  description: A small yellow ball with a smile. It shows to knows everything.
+  suffix: AI
+  components:
+  - type: Verity
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: _Dumont/Mobs/Verity/verity.rsi
+    layers:
+    - state: happy
+  - type: Item
+    size: Small
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        density: 10
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 5
+  - type: HTN
+    constantlyReplan: false
+    rootTask:
+      task: VerityBallCompound
+  - type: NpcFactionMember
+    factions:
+    - SimpleNeutral
+  - type: Speech
+    speechVerb: Robotic
+  - type: LanguageKnowledge
+    speaks:
+    - TauCetiBasic
+    understands:
+    - TauCetiBasic
+    - Canilunzt
+    - Bubblish
+    - Nekomimetic
+    - Draconic
+    - SolCommon
+    - RootSpeak
+    - Moffic
+    - ValyrianStandard
+    - Chittin
+    - SiikMaas
+    - RobotTalk
+    - Marish
+    - Elyran
+    - Freespeak
+    - Tradeband
+    - Schechi
+    - NewKinPidgin
+  - type: ActiveListener
+  - type: NanoChatCard
+  - type: ActiveRadio
+    receiveAllChannels: true
